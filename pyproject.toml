@@ -1,0 +1,17 @@
+[project]
+name = "project"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "chromadb>=1.5.5",
+    "faiss-cpu>=1.13.2",
+    "ipykernel>=7.2.0",
+    "langchain>=1.2.13",
+    "langchain-community>=0.4.1",
+    "langchain-core>=1.2.23",
+    "pymupdf>=1.27.2.2",
+    "pypdf>=6.9.2",
+    "sentence-transformers>=5.3.0",
+]
