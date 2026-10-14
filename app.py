@@ -6,11 +6,9 @@ from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 import os
 
-# ------------------ PAGE CONFIG ------------------
 st.set_page_config(page_title="RAG Q&A", page_icon="📚")
 st.title("📚 Chat with your Document")
 
-# ------------------ LOAD MODELS ------------------
 @st.cache_resource
 def load_models():
     embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
@@ -19,14 +17,14 @@ def load_models():
 
 embedding_model, client = load_models()
 
-# ------------------ SESSION STATE ------------------
+
 if "chat_history" not in st.session_state:
     st.session_state.chat_history = []
 
 if "collection_created" not in st.session_state:
     st.session_state.collection_created = False
 
-# ------------------ FILE UPLOAD ------------------
+
 uploaded_file = st.file_uploader("Upload PDF", type="pdf")
 
 if uploaded_file and not st.session_state.collection_created:
@@ -38,7 +36,7 @@ if uploaded_file and not st.session_state.collection_created:
 
     with st.spinner("Processing document..."):
 
-        # Load PDF
+      
         loader = PyPDFLoader(pdf_path)
         documents = loader.load()
 
@@ -53,7 +51,7 @@ if uploaded_file and not st.session_state.collection_created:
         texts = [c.page_content for c in chunks]
         embeddings = embedding_model.encode(texts)
 
-        # Store in ChromaDB
+       
         collection = client.get_or_create_collection("docs")
 
         collection.add(
@@ -66,7 +64,7 @@ if uploaded_file and not st.session_state.collection_created:
 
     st.success(f"✅ Processed {len(documents)} pages")
 
-# ------------------ CHAT INTERFACE ------------------
+
 if st.session_state.collection_created:
 
     collection = client.get_or_create_collection("docs")
@@ -80,7 +78,6 @@ if st.session_state.collection_created:
             with st.chat_message("assistant"):
                 st.write(chat["content"])
 
-    # Chat input (FIXED UI)
     question = st.chat_input("Ask your question...")
 
     if question:
@@ -89,7 +86,7 @@ if st.session_state.collection_created:
 
         with st.spinner("Thinking..."):
 
-            # Retrieve relevant chunks
+        
             query_emb = embedding_model.encode([question])[0]
 
             results = collection.query(
@@ -99,7 +96,6 @@ if st.session_state.collection_created:
 
             context = "\n\n".join(results['documents'][0])
 
-            # Limit history (avoid crash)
             history_text = ""
             for chat in st.session_state.chat_history[-4:]:
                 if chat["role"] == "user":
@@ -107,7 +103,7 @@ if st.session_state.collection_created:
                 else:
                     history_text += f"Assistant: {chat['content']}\n"
 
-            # Prompt
+            
             prompt = f"""
 Context:
 {context}
@@ -121,7 +117,7 @@ Assistant:
 
             try:
                 response = ollama.chat(
-                    model="mistral",  # use mistral for stability
+                    model="mistral",  
                     messages=[{"role": "user", "content": prompt}]
                 )
 
@@ -142,7 +138,7 @@ Assistant:
                     st.write(doc[:300])
                     st.divider()
 
-        # Save chat history
+
         st.session_state.chat_history.append(
             {"role": "user", "content": question}
         )
@@ -153,6 +149,5 @@ Assistant:
 else:
     st.info("👆 Upload a PDF to start chatting")
 
-# ------------------ FOOTER ------------------
 st.markdown("---")
 st.caption("Built with Streamlit + Ollama + ChromaDB")
